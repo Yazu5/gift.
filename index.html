@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A Christmas Surprise</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300;500&display=swap');
+
+        /* SECURITY SHIELD */
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            -webkit-user-select: none; user-select: none;
+            -webkit-tap-highlight-color: transparent; 
+            touch-action: none;
+        }
+
+        body {
+            background: #0a0f1a; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Figtree', sans-serif;
+            overflow: hidden;
+            color: white;
+        }
+
+        #snow-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 1;
+        }
+
+        /* Shake Animations */
+        @keyframes smallShake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            50% { transform: translate(-1px, -1px) rotate(-1deg); }
+            100% { transform: translate(1px, 1px) rotate(0deg); }
+        }
+
+        @keyframes finalRumble {
+            0% { transform: translate(2px, 2px); }
+            25% { transform: translate(-2px, -2px); }
+            50% { transform: translate(3px, -3px); }
+            75% { transform: translate(-3px, 3px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .shake-hit { animation: smallShake 0.1s ease-in-out; }
+        .rumble-active { animation: finalRumble 0.1s infinite; }
+
+        .festive-header { z-index: 10; text-align: center; margin-bottom: 40px; }
+        .festive-header h2 { font-weight: 300; letter-spacing: 2px; font-size: 18px; }
+
+        /* Gift Box */
+        .gift-container {
+            position: relative;
+            z-index: 10;
+            width: 180px; height: 180px;
+            cursor: pointer;
+        }
+
+        .gift-box {
+            width: 100%; height: 100%;
+            background: #c41e3a; 
+            position: relative;
+            border-radius: 4px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        /* Lid that flies off */
+        .gift-lid {
+            position: absolute;
+            top: -10px; left: -5%;
+            width: 110%; height: 40px;
+            background: #c41e3a;
+            border: 2px solid rgba(0,0,0,0.1);
+            border-radius: 4px;
+            z-index: 15;
+            transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .ribbon-v {
+            position: absolute; left: 50%; top: 0;
+            width: 30px; height: 100%;
+            background: #d4af37; transform: translateX(-50%);
+        }
+        .ribbon-h {
+            position: absolute; left: 0; top: 50%;
+            width: 100%; height: 30px;
+            background: #d4af37; transform: translateY(-50%);
+        }
+
+        .instruction {
+            margin-top: 50px;
+            font-size: 11px; letter-spacing: 4px;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase; z-index: 10;
+        }
+
+        #flash-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff; opacity: 0; z-index: 1000;
+            pointer-events: none; transition: opacity 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="flash-overlay"></div>
+    <canvas id="snow-canvas"></canvas>
+
+    <div class="festive-header">
+        <h2>Merry Christmas, Yxzanie</h2>
+    </div>
+
+    <div class="gift-container" id="gift-ui" onclick="handleTap()">
+        <div class="gift-lid" id="lid">
+            <div class="ribbon-v"></div>
+            <div class="ribbon-h"></div>
+        </div>
+        <div class="gift-box">
+            <div class="ribbon-v"></div>
+            <div class="ribbon-h"></div>
+        </div>
+    </div>
+
+    <div class="instruction" id="hint">Tap 4 times to unwrap</div>
+
+    <script>
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('dragstart', e => e.preventDefault());
+
+        let taps = 0;
+        const maxTaps = 4;
+        const giftUi = document.getElementById('gift-ui');
+        const lid = document.getElementById('lid');
+        const hint = document.getElementById('hint');
+        const flash = document.getElementById('flash-overlay');
+
+        function handleTap() {
+            if (taps >= maxTaps) return;
+
+            taps++;
+            
+            // Visual feedback for each tap
+            giftUi.classList.remove('shake-hit');
+            void giftUi.offsetWidth; // Force reflow
+            giftUi.classList.add('shake-hit');
+
+            if ("vibrate" in navigator) navigator.vibrate(40);
+
+            hint.innerText = `${maxTaps - taps} taps remaining...`;
+
+            if (taps === maxTaps) {
+                launchOpen();
+            }
+        }
+
+        function launchOpen() {
+            hint.innerText = "UNWRAPPING...";
+            
+            // 1. Lid flies off
+            lid.style.transform = "translateY(-200px) rotate(15deg)";
+            lid.style.opacity = "0";
+
+            // 2. Gift rumbles
+            setTimeout(() => {
+                giftUi.classList.add('rumble-active');
+                if ("vibrate" in navigator) navigator.vibrate([200, 100, 500]);
+
+                // 3. Visual Flash and Redirect
+                setTimeout(() => {
+                    flash.style.opacity = "1";
+                    setTimeout(() => {
+                        window.location.href = "https://yazu5.github.io/decrypt/";
+                    }, 500);
+                }, 1000);
+            }, 300);
+        }
+
+        /* Snow Animation logic remains the same */
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, snowflakes = [];
+
+        function initSnow() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            snowflakes = Array.from({length: 100}, () => ({
+                x: Math.random() * width, y: Math.random() * height,
+                r: Math.random() * 3 + 1, d: Math.random() * 1
+            }));
+        }
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+            ctx.beginPath();
+            snowflakes.forEach(f => {
+                ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                f.y += Math.cos(f.d) + 1 + f.r / 2;
+                f.x += Math.sin(f.d) * 1.5;
+                if (f.y > height) f.y = -10, f.x = Math.random() * width;
+            });
+            ctx.fill();
+            requestAnimationFrame(drawSnow);
+        }
+
+        window.addEventListener('resize', initSnow);
+        initSnow();
+        drawSnow();
+    </script>
+</body>
+</html>
